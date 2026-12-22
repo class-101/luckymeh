@@ -13,7 +13,7 @@ const FEEL={sw:'clicky',press:.15,bounce:.6,vol:.7}; let S={caps:['sheep','jelly
 try{const o=JSON.parse(localStorage.luckymeh||'{}'); for(const k in S) if(typeof o[k]===typeof S[k]) S[k]=o[k]; if(!(S.caps.length===4&&S.caps.every(c=>CAPS[c]))) S.caps=['sheep','jelly','hill','butt']; if(!SETS.some(s=>s.bg===S.bg)) S.bg=SETS[0].bg; if(!SW[S.sw]) S.sw='clicky';}catch{}
 const save=()=>{try{localStorage.luckymeh=JSON.stringify(S)}catch{}};
 
-let sel=0, dirtyT=0, more=true; function dirty(t=900){dirtyT=Math.max(dirtyT,performance.now()+t); more=true} // more: 한 장이 오래 걸려도 다음 장은 꼭 그린다
+let sel=0, dirtyT=0, more=true, must=true; function dirty(t=900){dirtyT=Math.max(dirtyT,performance.now()+t); more=must=true} // more: 한 장이 오래 걸려도 다음 장은 꼭 그린다
 
 // ---------- 장면 ----------
 const mobile=matchMedia('(pointer:coarse)').matches;
@@ -112,6 +112,8 @@ function unhair(b,p,n,k,f,from){ const c=n*k*4, a=new Int32Array(n*k*4);
   for(let q=0,i=p;q<4;q++) for(let j=0;j<k;j++) for(let s=0;s<n;s++,i++){ const z=b[i]|b[i+c]<<8, e=(z>>1)^-(z&1), o=(s*k+j)*4+q;
     a[o]=j? (q<3&&j>1? e+2*a[o-4]-a[o-8] : e+a[o-4]) : e+(s?a[o-k*4]:0) }
   for(let i=0,o=from*k*4;i<c;i++) f[o+i]=(i&3)===3?a[i]*520/32767:a[i]*16*2.2/32767; return p+2*c }
+// 화면용과 투명 비침용 재질을 모두 미리 준비해 끼우는 순간 멈칫하지 않게 한다
+const rtw=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType}), warm=async o=>{ await R.compileAsync(o,cam,scene); R.setRenderTarget(rtw); const p=R.compileAsync(o,cam,scene); R.setRenderTarget(null); await p };
 const ensure=n=>jobs[n]??=(async()=>{ // 끼울 캡만 받고, 한 번 받은 것은 다시 쓴다
   const [j,g]=await Promise.all([turn(()=>grab(`assets/${n}.json`)).then(b=>JSON.parse(new TextDecoder().decode(b))),turn(()=>grab(`assets/${n}.glb`)).then(b=>gl.parseAsync(b,''))]), H=j.strands.length?await Promise.all((mobile?['hair']:['hair','more']).map(e=>turn(()=>grab(`assets/${n}.${e}`)).then(b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()).then(b=>new Uint8Array(b)))):[]; man[n]=j;
   const at=[0,0]; for(const s of j.strands){ const lo=Math.ceil(s.n/2), have=mobile?lo:s.n, h=Math.ceil(have*s.k/2048), f=new Float32Array(2048*h*4);
@@ -119,7 +121,7 @@ const ensure=n=>jobs[n]??=(async()=>{ // 끼울 캡만 받고, 한 번 받은 �
     s.tex=new T.DataTexture(f,2048,h,T.RGBAFormat,T.FloatType);s.tex.needsUpdate=true}
   src[n]=g.scene;
   if(n==='body') g.scene.traverse(o=>{if(o.isMesh&&(o.name+o.parent.name).includes('plate')){const p=o.geometry.attributes.position,u=new Float32Array(p.count*2);for(let i=0;i<p.count;i++){u[i*2]=p.getX(i)/8.4+.5;u[i*2+1]=p.getY(i)/8.4+.5}o.geometry.setAttribute('uv',new T.BufferAttribute(u,2))}});
-  else {spare[n]=build(n); await R.compileAsync(spare[n],cam,scene)}
+  else {spare[n]=build(n); await warm(spare[n])}
 })().catch(e=>{delete jobs[n]; throw e});
 await Promise.all([turn(plateImg),...['body',...new Set(S.caps)].map(ensure)]).catch(e=>{const l=$('#load'); l.innerHTML='<button>파일을 받지 못했어요. 눌러서 다시 열기</button>'; l.firstChild.onclick=()=>location.reload(); throw e});
 function build(n){
@@ -211,6 +213,9 @@ function aim(dt,W=innerWidth,V=innerHeight){ const hw=open==='tops'&&tops?.whole
   const l=new T.Vector3(-4.6,-8,17).applyAxisAngle(new T.Vector3(0,0,1),a); sun.position.copy(l).add(t0); {const a=l.x/l.z,b=l.y/l.z; for(const m of cast){m.matrix.set(1,0,-a,a*FZ, 0,1,-b,b*FZ, 0,0,0,FZ, 0,0,0,1); m.matrixWorldNeedsUpdate=true}} sun.target.position.copy(t0); scene.environmentRotation.z=a; AZ.value=a }
 
 // ---------- 매 프레임 ----------
+// 움직임이 멎으면 같은 그림을 다시 그리지 않는다(휴대폰이 뜨거워지면 스스로 느려진다)
+let pose=[], drew=false; const moved=()=>{ const a=[...cam.position]; for(const k of keys){ const o=k.o; a.push(o.position.z,o.scale.x,...o.top.scale,...k.lag); for(const n in o.parts){const g=o.parts[n]; a.push(...g.position,...g.scale,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,+g.visible)} }
+  const m=a.length!==pose.length||a.some((v,i)=>Math.abs(v-pose[i])>.0015); if(m) pose=a; return m };
 let last=performance.now(), slow=0, frames=0; const ease=x=>1-(1-x)**3;
 function tick(now){ requestAnimationFrame(tick); const raw=now-last, dt=Math.min(.033,raw/1000); last=now;
   if(now>dirtyT&&!more&&!keys.some(k=>k.down)&&!fest?.on) return; more=false;
@@ -221,13 +226,13 @@ function tick(now){ requestAnimationFrame(tick); const raw=now-last, dt=Math.min
     k.z=clamp(k.z,-.12,1.05); const o=k.o,q=SQUASH[k.cap],s=k.s; let lift=0,sc=1;
     if(k.swap){const t=now-k.swap.t; if(!k.swap.done){const e=clamp(t/200,0,1);lift=e*e*2.6;sc=1-e*e*.9; if(t>200){mount(k,k.swap.c);S.caps[k.i]=k.swap.c;k.swap.done=1;save();mark();tint();continue}} else {const e=clamp((t-200)/210,0,1);lift=(1-e*e)*2.6;sc=ease(e); if(e===1){k.swap=null;play('snap',1);k.sv=9}} }
     k.o.position.z=.27-.23*k.z+lift; k.o.scale.setScalar(Math.max(.01,sc)); o.top.scale.set(1+q*.42*s,1+q*.42*s,1-q*s);
-    if(k.goal){k.w+=((k.goal-k.th)*17-k.w*7.6)*dt; k.th+=k.w*dt; dirty(100); if(Math.abs(k.goal-k.th)<.002&&Math.abs(k.w)<.01) k.goal=k.th=k.w=0} // 연달아 누르면 회전이 이어지며 빨라진다
+    if(k.goal){k.w+=((k.goal-k.th)*17-k.w*7.6)*dt; k.th+=k.w*dt; dirtyT=Math.max(dirtyT,now+100); if(Math.abs(k.goal-k.th)<.002&&Math.abs(k.w)<.01) k.goal=k.th=k.w=0} // 연달아 누르면 회전이 이어지며 빨라진다
     let j=0; for(const n in o.parts){const g=o.parts[n], L=k.lag, r=4+((j*7)%5)*2.2; L[j]+=(s-L[j])*Math.min(1,dt*(k.down?26:r)); const l=L[j++];
       const [,p,num]=n.match(/^([a-z]+)(\d*)$/); MOVE[p]?.({g,o:g.userData.o,s,l,t:(now-k.wag)/1000,a:k.th,i:+num,v:k.v,h:.42}); } }
   if(fest?.on){fest.step(dt); if(!fest.on) wide(6)}
   if(tops?.step(now,dt)) dirty(60);
-  aim(dt); if(luck?.step(dt)) dirty(80); R.shadowMap.needsUpdate=true; R.render(scene,cam);
-  if(raw<200&&++frames>20){slow=slow*.95+Math.min(raw,45)*.05; /* 한 번 멈칫한 것으로는 화질을 낮추지 않는다 */ if(location.hash==='#fps'&&frames%20===0) $('h1').textContent=`초당 ${Math.round(1000/slow)}장 (${dpr})`; if(frames>(mobile?50:70)&&slow>(mobile?20:24)&&hairQ>.25){hairQ*=.7;const d=dpr>1.5?1.5:mobile?1.25:dpr; if(d<dpr){dpr=d;R.setPixelRatio(d);layout()}hairs.forEach(setQ);frames=21;slow=16}}
+  aim(dt); if(luck?.step(dt)) dirty(80); const was=drew; drew=moved()||must||!!fest?.on; must=false; if(drew){R.shadowMap.needsUpdate=true; R.render(scene,cam)}
+  if(was&&drew&&raw<200&&++frames>20){slow=slow*.95+Math.min(raw,45)*.05; /* 한 번 멈칫한 것으로는 화질을 낮추지 않는다 */ if(location.hash==='#fps'&&frames%20===0) $('h1').textContent=`초당 ${Math.round(1000/slow)}장 (${dpr})`; if(frames>(mobile?50:70)&&slow>(mobile?20:24)&&hairQ>.25){hairQ*=.7;const d=dpr>1.5?1.5:mobile?1.25:dpr; if(d<dpr){dpr=d;R.setPixelRatio(d);layout()}hairs.forEach(setQ);frames=21;slow=16}}
 }
 layout(); aim(1); vh=58; $('#load').classList.add('off'); try{sessionStorage.removeItem('lm')}catch{} requestAnimationFrame(tick); dirty(1500);
 if(mobile) R.transmissionResolutionScale=.6;
