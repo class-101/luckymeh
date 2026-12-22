@@ -1,6 +1,7 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>럭키메에</title><meta name="theme-color" content="#7F97DC">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="럭키메에"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <style>
 @font-face{font-family:SUITE;src:url(fonts/SUITE-Medium.woff);font-display:swap;font-weight:500}@font-face{font-family:SUITE;src:url(fonts/SUITE-ExtraBold.woff);font-display:swap;font-weight:800}
 *{touch-action:manipulation;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -35,7 +36,7 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 45% 42%,transparent 55%,rgba(20,24,60,.22))}#ui,#load{z-index:1}
 </style>
-<script type="importmap">{"imports":{"./caps.js":"./caps.js?v=261222154159","./gem.js":"./gem.js?v=261222154159","./luck.js":"./luck.js?v=261222154159","./party.js":"./party.js?v=261222154159","./tops.js":"./tops.js?v=261222154159","three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"./caps.js":"./caps.js?v=261222155048","./gem.js":"./gem.js?v=261222155048","./luck.js":"./luck.js?v=261222155048","./party.js":"./party.js?v=261222155048","./sw.js":"./sw.js?v=261222155048","./tops.js":"./tops.js?v=261222155048","three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c" tabindex="0" aria-label="네잎클로버 클리커. D, F, J, K 키로 누릅니다"></canvas>
 <h1>럭키메에</h1><div id="n" aria-live="off">0</div>
@@ -53,4 +54,5 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;background:rad
 <dialog id="shot" tabindex="-1" aria-label="저장할 이미지"><img alt="저장할 이미지 미리보기"><div><p></p><div class="tools"><button data-a="down"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 16.5v4h16v-4"/></svg>저장하기</button><button data-a="close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>닫기</button></div></div></dialog>
 <div id="load">양털 고르는 중</div>
 <script>function again(){let n=3;try{n=+(sessionStorage.lm||0);sessionStorage.lm=n+1}catch{} if(n<3) return setTimeout(()=>location.reload(),500*(n+1)); const l=document.querySelector('#load'); l.innerHTML='<button>파일을 받지 못했어요. 눌러서 다시 열기</button>'; l.firstChild.onclick=()=>{try{sessionStorage.removeItem('lm')}catch{} location.reload()}}</script>
-<script type="module" src="main.js?v=261222154159" onerror="again()"></script></body></html>
+<script type="module" src="main.js?v=261222155048" onerror="again()"></script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.search==='?sw')) addEventListener('load',()=>setTimeout(async()=>{try{await navigator.serviceWorker.register('sw.js'); (await navigator.serviceWorker.ready).active.postMessage(['./',...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>u.startsWith('http')&&!u.endsWith('sw.js')))])}catch{}},4000))</script></body></html>
