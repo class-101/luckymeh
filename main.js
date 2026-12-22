@@ -188,7 +188,7 @@ let open=null;
 const mark=()=>{ring.visible=open==='caps'; ring.position.x=keys[sel].x; ring.position.y=keys[sel].y; document.querySelectorAll('#caps .g button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===keys[sel].cap)); dirty()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{open=open===b.dataset.p?null:b.dataset.p; for(const x of document.querySelectorAll('nav button')){x.setAttribute('aria-expanded',x.dataset.p===open);$('#'+x.dataset.p).hidden=x.dataset.p!==open} document.body.classList.toggle('open',!!open); document.body.classList.toggle('deco',open==='tops'); tops?.shown(open==='tops'); mark(); layout()});
 let tab=Math.max(0,SETS.findIndex(s=>s.caps[S.caps[0]]));
-const paint=()=>{const f=new T.Color(S.bg); floor.material.color.copy(f); shade.color.copy(f).multiplyScalar(.80); $('#load').style.background=S.bg; dirty()};
+const paint=()=>{const f=new T.Color(S.bg); floor.material.color.copy(f); shade.color.copy(f).multiplyScalar(.80); $('#load').style.background=document.documentElement.style.background=document.body.style.background=$('meta[name=theme-color]').content=SETS.find(s=>s.bg===S.bg).top; dirty()};
 const shelf=()=>{ $('#sets').innerHTML=SETS.map((s,i)=>`<button role="tab" data-i="${i}" aria-selected="${i===tab}">${s.n}</button>`).join('');
   $('#caps .g').innerHTML=Object.entries(SETS[tab].caps).map(([c,n])=>`<button data-c="${c}"><img src="thumbs/${c}.webp" alt="" draggable="false">${n}</button>`).join('') };
 async function wear(k,c){ if(k.want===c||(!k.want&&k.cap===c)) return; k.want=c; const b=document.querySelector(`#caps [data-c="${c}"]`); b?.setAttribute('aria-busy','true');

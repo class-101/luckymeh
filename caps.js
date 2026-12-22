@@ -1,11 +1,12 @@
 // 캡 24개: 이름, 세트, 눌리는 정도, 소리, 부위별 움직임
+// top: 바닥색이 조명을 받아 화면 맨 위에서 보이는 색. 휴대폰 상태 표시줄을 여기에 맞춘다
 export const SETS=[
- {n:'몽글 목장',bg:'#6F86C9',caps:{sheep:'양 얼굴',jelly:'클로버 젤리',hill:'들꽃 언덕',butt:'양 엉덩이'}},
- {n:'솜사탕 구름',bg:'#DE8FAE',caps:{aurora:'오로라 구름',lemon:'레몬 구름',cream:'짤주머니 크림',window:'하늘 창문'}},
- {n:'진주 주방',bg:'#C08F6B',caps:{pot:'진주 냄비',cake:'진주 케이크',pizza:'보석 피자',lace:'레이스 리본'}},
- {n:'보석 디저트',bg:'#3F62B5',caps:{roll:'큐빅 롤케이크',sundae:'사파이어 선데',washer:'보석 세탁기',ruby:'루비 왕사탕'}},
- {n:'유니콘 장난감방',bg:'#6FB3CC',caps:{moon:'봉제 달',horn:'유니콘 뿔',bath:'목욕하는 양',trotter:'은색 발굽'}},
- {n:'요정 보석함',bg:'#8F7FC0',caps:{palace:'글리터 궁전',peridot:'페리도트',mirror:'물속 손거울',wing:'날개 하트'}}];
+ {n:'몽글 목장',bg:'#6F86C9',top:'#9EADD4',caps:{sheep:'양 얼굴',jelly:'클로버 젤리',hill:'들꽃 언덕',butt:'양 엉덩이'}},
+ {n:'솜사탕 구름',bg:'#DE8FAE',top:'#E3B9C8',caps:{aurora:'오로라 구름',lemon:'레몬 구름',cream:'짤주머니 크림',window:'하늘 창문'}},
+ {n:'진주 주방',bg:'#C08F6B',top:'#D8B795',caps:{pot:'진주 냄비',cake:'진주 케이크',pizza:'보석 피자',lace:'레이스 리본'}},
+ {n:'보석 디저트',bg:'#3F62B5',top:'#6183CB',caps:{roll:'큐빅 롤케이크',sundae:'사파이어 선데',washer:'보석 세탁기',ruby:'루비 왕사탕'}},
+ {n:'유니콘 장난감방',bg:'#6FB3CC',top:'#A9CCD5',caps:{moon:'봉제 달',horn:'유니콘 뿔',bath:'목욕하는 양',trotter:'은색 발굽'}},
+ {n:'요정 보석함',bg:'#8F7FC0',top:'#B9A7D0',caps:{palace:'글리터 궁전',peridot:'페리도트',mirror:'물속 손거울',wing:'날개 하트'}}];
 export const CAPS=Object.assign({},...SETS.map(s=>s.caps));
 export const SQUASH={sheep:.24,butt:.24,jelly:.2,hill:.16,aurora:.4,lemon:.28,cream:.2,window:.05,pot:.05,cake:.04,pizza:.05,lace:.24,roll:.07,sundae:.05,washer:.05,ruby:.08,moon:.22,horn:.2,bath:.06,trotter:.14,palace:.04,peridot:.05,mirror:.05,wing:.05};
 export const SLOW={aurora:.3,lemon:.6,moon:.6}; // 떼면 천천히 부푸는 캡

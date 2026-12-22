@@ -1,11 +1,11 @@
 <!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-<title>럭키메에</title><meta name="theme-color" content="#7F97DC">
-<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="럭키메에"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>럭키메에</title><meta name="theme-color" content="#9EADD4">
+<link rel="manifest" href="app.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="럭키메에">
 <style>
 @font-face{font-family:SUITE;src:url(fonts/SUITE-Medium.woff);font-display:swap;font-weight:500}@font-face{font-family:SUITE;src:url(fonts/SUITE-ExtraBold.woff);font-display:swap;font-weight:800}
 *{touch-action:manipulation;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#7F97DC;color:#1d1d1b;font:500 15px/1.4 SUITE,Pretendard,"Apple SD Gothic Neo",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;background:#9EADD4;color:#1d1d1b;font:500 15px/1.4 SUITE,Pretendard,"Apple SD Gothic Neo",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;outline:0}
 h1{position:fixed;left:22px;top:calc(18px + env(safe-area-inset-top));margin:0;font-size:21px;font-weight:800;letter-spacing:-.02em;color:#fff;pointer-events:none}
 #n{position:fixed;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));text-align:center;font-size:30px;font-weight:800;color:#fff;font-variant-numeric:tabular-nums;pointer-events:none;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
@@ -32,11 +32,11 @@ input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:32px
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #reset{display:flex;align-items:center;gap:7px;margin:4px -10px 0 auto;padding:0 10px;height:44px;font-size:14px;font-weight:700;color:#1d1d1b}#reset svg{transition:none}#reset.spin svg{animation:spin .5s cubic-bezier(.3,.7,.2,1)}#reset:active{opacity:.55}@media(hover:hover){#reset:hover{text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:2px}}@keyframes spin{to{transform:rotate(-360deg)}}
 #n{transform-origin:50% 100%}#n.hit{bottom:calc(120px + env(safe-area-inset-bottom));animation:hit .9s cubic-bezier(.2,.8,.2,1)}@keyframes hit{0%{scale:1}18%{scale:2.1}60%{scale:1.9}100%{scale:1}}@media(prefers-reduced-motion:reduce){#n.hit,#reset.spin svg,#luck.full,.lv i.on{animation:none}}
-#load{position:fixed;inset:0;display:grid;place-items:center;background:#7F97DC;color:#fff;font-weight:800;transition:opacity .4s}#load button{height:56px;padding:0 20px;text-decoration:underline;text-underline-offset:6px}#load.off{opacity:0;pointer-events:none}
+#load{position:fixed;inset:0;display:grid;place-items:center;background:#9EADD4;color:#fff;font-weight:800;transition:opacity .4s}#load button{height:56px;padding:0 20px;text-decoration:underline;text-underline-offset:6px}#load.off{opacity:0;pointer-events:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 body::after{content:'';position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 45% 42%,transparent 55%,rgba(20,24,60,.22))}#ui,#load{z-index:1}
 </style>
-<script type="importmap">{"imports":{"./caps.js":"./caps.js?v=261222155048","./gem.js":"./gem.js?v=261222155048","./luck.js":"./luck.js?v=261222155048","./party.js":"./party.js?v=261222155048","./sw.js":"./sw.js?v=261222155048","./tops.js":"./tops.js?v=261222155048","three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"./caps.js":"./caps.js?v=261222155343","./gem.js":"./gem.js?v=261222155343","./luck.js":"./luck.js?v=261222155343","./party.js":"./party.js?v=261222155343","./sw.js":"./sw.js?v=261222155343","./tops.js":"./tops.js?v=261222155343","three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c" tabindex="0" aria-label="네잎클로버 클리커. D, F, J, K 키로 누릅니다"></canvas>
 <h1>럭키메에</h1><div id="n" aria-live="off">0</div>
@@ -54,5 +54,5 @@ body::after{content:'';position:fixed;inset:0;pointer-events:none;background:rad
 <dialog id="shot" tabindex="-1" aria-label="저장할 이미지"><img alt="저장할 이미지 미리보기"><div><p></p><div class="tools"><button data-a="down"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5v11"/><path d="m7.5 10.5 4.5 4.5 4.5-4.5"/><path d="M4 16.5v4h16v-4"/></svg>저장하기</button><button data-a="close"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg>닫기</button></div></div></dialog>
 <div id="load">양털 고르는 중</div>
 <script>function again(){let n=3;try{n=+(sessionStorage.lm||0);sessionStorage.lm=n+1}catch{} if(n<3) return setTimeout(()=>location.reload(),500*(n+1)); const l=document.querySelector('#load'); l.innerHTML='<button>파일을 받지 못했어요. 눌러서 다시 열기</button>'; l.firstChild.onclick=()=>{try{sessionStorage.removeItem('lm')}catch{} location.reload()}}</script>
-<script type="module" src="main.js?v=261222155048" onerror="again()"></script>
+<script type="module" src="main.js?v=261222155343" onerror="again()"></script>
 <script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.search==='?sw')) addEventListener('load',()=>setTimeout(async()=>{try{await navigator.serviceWorker.register('sw.js'); (await navigator.serviceWorker.ready).active.postMessage(['./',...new Set(performance.getEntriesByType('resource').map(r=>r.name).filter(u=>u.startsWith('http')&&!u.endsWith('sw.js')))])}catch{}},4000))</script></body></html>

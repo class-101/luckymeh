@@ -1,5 +1,5 @@
 // 한 번 연 화면과 캡은 인터넷이 없어도 열린다. 새로 올리면 publish.sh가 V를 바꾸고, 옛 보관함은 지워진다
-const V='261222155048';
+const V='261222155343';
 addEventListener('install',()=>skipWaiting());
 addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n!==V).map(n=>caches.delete(n)))).then(()=>clients.claim())));
 const keep=async r=>{const res=await fetch(r); if(res.ok) (await caches.open(V)).put(r,res.clone()); return res};
