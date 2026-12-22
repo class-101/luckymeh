@@ -18,7 +18,7 @@ let sel=0, dirtyT=0, more=true, must=true; function dirty(t=900){dirtyT=Math.max
 // ---------- 장면 ----------
 const mobile=matchMedia('(pointer:coarse)').matches;
 const R=new T.WebGLRenderer({canvas:$('#c'),antialias:true,powerPreference:'high-performance'});
-let dpr=Math.min(devicePixelRatio,2); R.setPixelRatio(dpr);
+let dpr=Math.min(devicePixelRatio,mobile?1.5:2); R.setPixelRatio(dpr);
 R.toneMapping=T.ACESFilmicToneMapping; R.toneMappingExposure=.92; R.shadowMap.enabled=true; R.shadowMap.type=T.BasicShadowMap; R.shadowMap.autoUpdate=false;
 // 아이폰 사파리에서는 하드웨어 그림자 비교가 어긋나 화면 전체가 그늘진다. three의 PCF와 같은 무늬를 직접 계산한다
 { const C=T.ShaderChunk, a='float getShadow( sampler2D shadowMap', i=C.shadowmap_pars_fragment.lastIndexOf(a); if(i<0) throw Error('three 버전이 바뀌어 그림자 코드를 찾지 못했습니다');
@@ -69,7 +69,7 @@ const MAT={
 
 // ---------- 털: 블렌더에서 심은 가닥을 한 올씩 그린다 ----------
 const ribbons={}; const ribbon=K=>ribbons[K]??=(()=>{const g=new T.InstancedBufferGeometry(),p=[],ix=[],M=mobile?(K>7?5:K>4?4:3):K;for(let k=0;k<M;k++){const y=Math.round(k*(K-1)/(M-1));p.push(-1,y,0,1,y,0);if(k){const a=2*k;ix.push(a-2,a-1,a,a-1,a+1,a)}}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(p.length).fill(1),3));g.setIndex(ix);return g})();
-const hairs=[]; const SKIP=38, Q0=mobile?.5:1; let hairQ=Q0; // 휴대폰은 가닥 절반을 조금 굵게, 마디도 절반만
+const hairs=[]; const SKIP=38, Q0=mobile?.5:1; let hairQ=mobile?.35:1; // 휴대폰은 가닥 절반을 조금 굵게, 마디도 절반만
 const HV=`uniform sampler2D tP;uniform vec3 uC;uniform float uR,uTip;varying float vT;varying float vO;varying float vS;varying vec3 vB;varying float vI;
 vec3 hp(int k){int i=gl_InstanceID*HK+k;return texelFetch(tP,ivec2(i%2048,i/2048),0).xyz;}
 void hair(out vec3 P,out vec3 N,out vec3 B){int k=int(position.y);P=hp(k);vec3 T=normalize(hp(min(k+1,HK-1))-hp(max(k-1,0)));vec3 V=normalize(uC-P);B=normalize(cross(T,V));vec3 O=normalize(hp(HK-1)-hp(0));
@@ -216,9 +216,9 @@ function aim(dt,W=innerWidth,V=innerHeight){ const hw=open==='tops'&&tops?.whole
 // 움직임이 멎으면 같은 그림을 다시 그리지 않는다(휴대폰이 뜨거워지면 스스로 느려진다)
 let pose=[], drew=false; const moved=()=>{ const a=[...cam.position]; for(const k of keys){ const o=k.o; a.push(o.position.z,o.scale.x,...o.top.scale,...k.lag); for(const n in o.parts){const g=o.parts[n]; a.push(...g.position,...g.scale,g.quaternion.x,g.quaternion.y,g.quaternion.z,g.quaternion.w,+g.visible)} }
   const m=a.length!==pose.length||a.some((v,i)=>Math.abs(v-pose[i])>.0015); if(m) pose=a; return m };
-let last=performance.now(), slow=0, frames=0; const ease=x=>1-(1-x)**3;
-function tick(now){ requestAnimationFrame(tick); const raw=now-last, dt=Math.min(.033,raw/1000); last=now;
-  if(now>dirtyT&&!more&&!keys.some(k=>k.down)&&!fest?.on) return; more=false;
+let last=performance.now(), slow=0, frames=0, half=false, fN=0, fT=0; /* half: 가장 낮춘 화질로도 벅차면 들쭉날쭉한 대신 초당 30장으로 고르게 */ const ease=x=>1-(1-x)**3;
+function tick(now){ requestAnimationFrame(tick); if(half&&now-last<28) return; const raw=now-last, dt=Math.min(.033,raw/1000); last=now;
+  if(now>dirtyT&&!more&&!keys.some(k=>k.down)&&!fest?.on){ if(half&&now>dirtyT+4000){half=false;slow=16;frames=21} return } more=false;
   if(![...ptr.values()].some(p=>p.x!==undefined)){az+=vaz;vaz*=.93;pol=clamp(pol+vpol,16,86);vpol*=.9; if(Math.abs(vaz)>.02) dirty(100)} else {vaz*=.8;vpol*=.8}
   const K=lerp(130,620,S.bounce), C=lerp(24,13,S.bounce);
   for(const k of keys){ if(k.down&&!k.on&&now-k.t0>=k.wait) fire(k); const tgt=k.down?(k.on?1:.42):0, sk=SLOW[k.cap]||1;
@@ -232,12 +232,15 @@ function tick(now){ requestAnimationFrame(tick); const raw=now-last, dt=Math.min
   if(fest?.on){fest.step(dt); if(!fest.on) wide(6)}
   if(tops?.step(now,dt)) dirty(60);
   aim(dt); if(luck?.step(dt)) dirty(80); const was=drew; drew=moved()||must||!!fest?.on; must=false; if(drew){R.shadowMap.needsUpdate=true; R.render(scene,cam)}
-  if(was&&drew&&raw<200&&++frames>20){slow=slow*.95+Math.min(raw,45)*.05; /* 한 번 멈칫한 것으로는 화질을 낮추지 않는다 */ if(location.hash==='#fps'&&frames%20===0) $('h1').textContent=`초당 ${Math.round(1000/slow)}장 (${dpr})`; if(frames>(mobile?50:70)&&slow>(mobile?20:24)&&hairQ>.25){hairQ*=.7;const d=dpr>1.5?1.5:mobile?1.25:dpr; if(d<dpr){dpr=d;R.setPixelRatio(d);layout()}hairs.forEach(setQ);frames=21;slow=16}}
+  if(was&&drew&&raw<200&&++frames>20){slow=slow*.95+Math.min(raw,45)*.05; /* 한 번 멈칫한 것으로는 화질을 낮추지 않는다 */ fN++;fT+=raw; if(frames>50&&slow>24&&hairQ<=.25) half=true; if(frames>(mobile?50:70)&&slow>(mobile?20:24)&&hairQ>.25){hairQ*=.7;const d=dpr>1.5?1.5:mobile?1.25:dpr; if(d<dpr){dpr=d;R.setPixelRatio(d);layout()}hairs.forEach(setQ);frames=21;slow=16}}
 }
 layout(); aim(1); vh=58; $('#load').classList.add('off'); try{sessionStorage.removeItem('lm')}catch{} requestAnimationFrame(tick); dirty(1500);
 if(mobile) R.transmissionResolutionScale=.6;
 tops=new Toppings({scene,man,keys,S,MAT,save,play,dirty,tipEl:$('#tip2'),body:body,parse:async()=>(await gl.parseAsync(await grab('assets/tops.glb'),'')).scene}); tops.ui($('#tops'),()=>sel);
 luck=new Luck({warm:o=>R.compileAsync(o,cam,scene),scene,cam,S,save,play,dirty,keys,wear,gold:MAT.gold,tops,busy:()=>fest?.on,bar:()=>vh,snap:()=>snap(),shut:()=>document.querySelector('nav [aria-expanded=true]')?.click()});
+// 주소 끝에 #fps 를 붙이면 5초마다 속도를 적는다. '계산'은 늘 같은 셈에 걸린 시간이라, 이것도 함께 늘면 휴대폰이 스스로 느려진 것이다
+if(location.hash==='#fps'){ const b=document.createElement('pre'), L=[]; b.id='fps'; b.style.cssText='position:fixed;left:12px;top:112px;z-index:9;margin:0;font:11px/1.45 ui-monospace,monospace;color:#fff;pointer-events:none;text-shadow:0 0 3px #0008'; document.body.append(b);
+  setInterval(()=>{ if(fN<10) return; let x=0, c=1e9; for(let n=0;n<3;n++){const t=performance.now(); for(let i=0;i<1e7;i++) x+=Math.sqrt(i+n); c=Math.min(c,performance.now()-t)} L.push(`${performance.now()/1000|0}초 ${Math.round(1000*fN/fT)}장 계산${x?c|0:0} ${dpr}${half?' 고르게':''} ${S.caps.map(c=>CAPS[c].split(' ').pop()).join('·')}`); b.textContent=L.slice(-12).join('\n'); fN=fT=0 },5000) }
 // ---------- 이미지 저장: 지금 꾸민 모습(운세가 펴져 있으면 운세)을 인스타 4:5 사진으로 ----------
 let pic=null, snapping=false; const shot=$('#shot');
 function photo(w=1080,h=1350){ // 화면과 같은 장면을 사진 크기로 한 장 그리고 바로 되돌린다

@@ -1,5 +1,6 @@
 // 보석: 깎은 면을 평면식으로 넘겨, 화소마다 빛이 안에서 꺾이고 튕기는 길을 따라간다
 import * as T from 'three';
+const lite=matchMedia('(pointer:coarse)').matches; // 휴대폰은 빛을 네 번만 튕기고 색 갈라짐은 두 번만: 눈으로는 같고 보석 비용이 준다
 export const GEM={perid:['#A6E63A',.62,1.66],ruby:['#FF2B4E',.46,1.72]}, AZ={value:0};
 const STUDIO=`uniform float uAz;
 float box(vec3 d,vec3 c,float a,float b){return smoothstep(a,b,dot(d,normalize(c)));}
@@ -13,15 +14,15 @@ export function gemFx(geo,[tint,depth,ior]){
   const g=geo.index?geo.toNonIndexed():geo, p=g.attributes.position, L=[], a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
   for(let i=0;i<p.count;i+=3){a.fromBufferAttribute(p,i);b.fromBufferAttribute(p,i+1);c.fromBufferAttribute(p,i+2);const n=b.clone().sub(a).cross(c.sub(a)); if(n.length()<1e-7) continue; n.normalize(); const w=n.dot(a); if(!L.some(q=>q.x*n.x+q.y*n.y+q.z*n.z>.9997&&Math.abs(q.w-w)<.004)) L.push(new T.Vector4(n.x,n.y,n.z,w))}
   const k=new T.Color(tint);
-  return new T.ShaderMaterial({defines:{N:L.length},uniforms:{pl:{value:L},uK:{value:new T.Vector3(...k.toArray().map(v=>-Math.log(Math.max(.012,v))/depth))},uT:{value:k},uN:{value:ior},uG:{value:0},uAz:AZ},
+  return new T.ShaderMaterial({defines:{N:L.length,B:lite?4:6,D:lite?2:6},uniforms:{pl:{value:L},uK:{value:new T.Vector3(...k.toArray().map(v=>-Math.log(Math.max(.012,v))/depth))},uT:{value:k},uN:{value:ior},uG:{value:0},uAz:AZ},
    vertexShader:`varying vec3 vP,vC;varying mat3 vM;void main(){vP=position;vC=(inverse(modelMatrix)*vec4(cameraPosition,1.)).xyz;vM=mat3(modelMatrix);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
    fragmentShader:`uniform vec4 pl[N];uniform vec3 uK,uT;uniform float uN,uG;varying vec3 vP,vC;varying mat3 vM;${STUDIO}
    vec3 W(vec3 d){return studio(normalize(vM*d));}
    void main(){vec3 v=normalize(vP-vC),n=pl[0].xyz;float m=1e3;for(int i=0;i<N;i++){float e=abs(dot(pl[i].xyz,vP)-pl[i].w)+(dot(pl[i].xyz,v)>0.?1.:0.);if(e<m){m=e;n=pl[i].xyz;}}
     float F=fr(-dot(v,n),.075);vec3 o=W(reflect(v,n))*F,r=refract(v,n,1./uN),p=vP;float th=1.-F,s=0.;vec3 q=vec3(0.);
-    for(int b=0;b<6;b++){float t=1e3;for(int i=0;i<N;i++){float d=dot(pl[i].xyz,r);if(d>1e-4){float x=(pl[i].w-dot(pl[i].xyz,p))/d;if(x<t){t=x;n=pl[i].xyz;}}}
+    for(int b=0;b<B;b++){float t=1e3;for(int i=0;i<N;i++){float d=dot(pl[i].xyz,r);if(d>1e-4){float x=(pl[i].w-dot(pl[i].xyz,p))/d;if(x<t){t=x;n=pl[i].xyz;}}}
      t=max(t,0.);p+=r*t;s+=t;vec3 ab=exp(-uK*s),e=refract(r,-n,uN);
-     if(dot(e,e)>0.){float f=fr(-dot(e,-n),.075);vec3 eR=refract(r,-n,uN*.982),eB=refract(r,-n,uN*1.02);q+=th*(1.-f)*ab*vec3(W(dot(eR,eR)>0.?eR:e).r,W(e).g,W(dot(eB,eB)>0.?eB:e).b);th*=f;if(th<.02)break;}
+     if(dot(e,e)>0.){float f=fr(-dot(e,-n),.075);vec3 w=W(e);if(b<D){vec3 eR=refract(r,-n,uN*.982),eB=refract(r,-n,uN*1.02);w=vec3(W(dot(eR,eR)>0.?eR:e).r,w.g,W(dot(eB,eB)>0.?eB:e).b);}q+=th*(1.-f)*ab*w;th*=f;if(th<.02)break;}
      r=reflect(r,n);}
     q+=th*exp(-uK*s)*W(r)*.6; o+=q*1.35+uT*uT*(.05+uG*.55*exp(-s*.35));
     gl_FragColor=vec4(o,1.);${END}`});
