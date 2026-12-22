@@ -242,7 +242,7 @@ function photo(w=1080,h=1350){ // 화면과 같은 장면을 사진 크기로 �
   x.fillStyle='#fff'; x.font='800 50px SUITE,"Apple SD Gothic Neo",sans-serif'; x.fillText('럭키메에',54,92); return c }
 async function snap(){ if(snapping||shot.open) return; snapping=true; try{ while(luck.on&&luck.t<2.4) await nap(50); // 종이가 다 펴진 뒤에 찍는다
   const name=luck.on?'luckymeh-fortune.jpg':'luckymeh.jpg', b=await new Promise((r,j)=>photo().toBlob(b=>b?r(b):j(Error('사진을 만들지 못했습니다')),'image/jpeg',.94)); pic=new File([b],name,{type:b.type});
-  const i=shot.querySelector('img'); URL.revokeObjectURL(i.src); i.src=URL.createObjectURL(pic); await i.decode(); shot.querySelector('p').textContent=mobile?'사진을 길게 눌러도 저장돼요':''; shot.showModal(); shot.focus(); play('snap',.7) } finally{snapping=false} }
+  const i=shot.querySelector('img'); URL.revokeObjectURL(i.src); i.src=URL.createObjectURL(pic); await i.decode(); shot.querySelector('p').textContent=mobile?(luck.on?'글자 없는 곳을':'사진을')+' 길게 눌러도 저장돼요':''; shot.showModal(); shot.focus(); play('snap',.7) } finally{snapping=false} }
 $('#save').onclick=()=>snap();
 shot.onclick=async e=>{ const a=e.target.closest('button')?.dataset.a; if(a==='close') shot.close(); if(a!=='down') return;
   if(mobile&&navigator.canShare?.({files:[pic]})) try{ return await navigator.share({files:[pic]}) }catch(e){ if(e.name==='AbortError') return } // 휴대폰은 공유 창에서 사진첩에 넣는다
