@@ -68,8 +68,8 @@ const MAT={
   eye:phys({color:'#0B0807',roughness:.05,clearcoat:1}), thread:std({color:'#A8554F',roughness:.9}), hoof:phys({color:'#8A5A52',roughness:.35,clearcoat:.5}), soil:std({color:'#2F3B1A',roughness:1}), pollen:std({color:'#F0B51E',roughness:.8})};
 
 // ---------- 털: 블렌더에서 심은 가닥을 한 올씩 그린다 ----------
-const ribbons={}; const ribbon=K=>ribbons[K]??=(()=>{const g=new T.InstancedBufferGeometry(),p=[],ix=[];for(let k=0;k<K;k++){p.push(-1,k,0,1,k,0);if(k){const a=2*k;ix.push(a-2,a-1,a,a-1,a+1,a)}}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(p.length).fill(1),3));g.setIndex(ix);return g})();
-const hairs=[]; let hairQ=mobile?.7:1;
+const ribbons={}; const ribbon=K=>ribbons[K]??=(()=>{const g=new T.InstancedBufferGeometry(),p=[],ix=[],M=mobile?(K>7?5:K>4?4:3):K;for(let k=0;k<M;k++){const y=Math.round(k*(K-1)/(M-1));p.push(-1,y,0,1,y,0);if(k){const a=2*k;ix.push(a-2,a-1,a,a-1,a+1,a)}}g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('normal',new T.Float32BufferAttribute(new Float32Array(p.length).fill(1),3));g.setIndex(ix);return g})();
+const hairs=[]; const SKIP=38, Q0=mobile?.5:1; let hairQ=Q0; // 휴대폰은 가닥 절반을 조금 굵게, 마디도 절반만
 const HV=`uniform sampler2D tP;uniform vec3 uC;uniform float uR,uTip;varying float vT;varying float vO;varying float vS;varying vec3 vB;varying float vI;
 vec3 hp(int k){int i=gl_InstanceID*HK+k;return texelFetch(tP,ivec2(i%2048,i/2048),0).xyz;}
 void hair(out vec3 P,out vec3 N,out vec3 B){int k=int(position.y);P=hp(k);vec3 T=normalize(hp(min(k+1,HK-1))-hp(max(k-1,0)));vec3 V=normalize(uC-P);B=normalize(cross(T,V));vec3 O=normalize(hp(HK-1)-hp(0));
@@ -98,13 +98,13 @@ function hairMesh(d){
   const kd=KIND[d.mat]||(soft&&{...soft,color:new T.Color().setRGB(...d.col)})||KIND.fz, o={rough:.5,ho:'.8',hf:'0.',o0:'.12',o1:'.72',root:'.16,.2,.1',ao:'.5',tip:.06,glow:'.05',w:1,tipc:d.mat[0]==='g'?'.62,.78,.25':'',...kd,k:d.k,tex:d.tex,r:d.r*(kd.w||1)};
   const [m,dm,u]=hairMat(o), g=ribbon(d.k).clone(); g.instanceCount=d.n; const me=new T.Mesh(g,m); me.customDepthMaterial=dm; me.castShadow=d.mat!=='fz'&&d.mat!=='ef'; me.receiveShadow=me.castShadow; me.frustumCulled=false; me.userData={n:d.n,have:d.have,r:o.r,u,g};
   const eye=c=>{u.uC.value.copy(v3.setFromMatrixPosition(c.matrixWorld)).applyMatrix4(inv.copy(me.matrixWorld).invert())};
-  me.onBeforeRender=(r,s,c)=>{g.instanceCount=r.getRenderTarget()?0:me.userData.cnt;eye(c);m.uniformsNeedUpdate=true}; me.onBeforeShadow=(r,ob,c,sc)=>{g.instanceCount=me.userData.cnt;eye(sc);dm.uniformsNeedUpdate=true};
+  me.onBeforeRender=(r,s,c)=>{g.instanceCount=r.getRenderTarget()?0:me.userData.cnt;eye(c);m.uniformsNeedUpdate=true}; me.onBeforeShadow=(r,ob,c,sc)=>{g.instanceCount=mobile?me.userData.cnt*.4|0:me.userData.cnt;eye(sc);dm.uniformsNeedUpdate=true};
   setQ(me); hairs.push(me); return me;
 }
 function setQ(me){const q=hairQ,d=me.userData;d.g.instanceCount=d.cnt=Math.min(d.have,Math.ceil(d.n*q));d.u.uR.value=d.r/Math.sqrt(q)*(q<1?1.05:1)}
 
 // ---------- 모델 불러오기 ----------
-const grab=async(u,left=5)=>{try{const r=await fetch(u); if(!r.ok) throw Error(r.status); return await r.arrayBuffer()}catch(e){if(!left) throw e; await new Promise(r=>setTimeout(r,200*(6-left))); return grab(u,left-1)}}; // 연결이 끊기면 다시 받는다
+const VER=new URL(import.meta.url).search, grab=async(u,left=5)=>{try{const r=await fetch(u+VER); if(!r.ok) throw Error(r.status); return await r.arrayBuffer()}catch(e){if(!left) throw e; await new Promise(r=>setTimeout(r,200*(6-left))); return grab(u,left-1)}}; // 연결이 끊기면 다시 받는다
 const man={}, src={}, spare={}, jobs={}, gl=new GLTFLoader().setDRACOLoader(new DRACOLoader().setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/libs/draco/gltf/').setWorkerLimit(mobile?2:4).preload());
 let live=0; const line=[], turn=async f=>{ if(live>=4) await new Promise(r=>line.push(r)); live++; try{return await f()} finally{live--; line.shift()?.()} }; // 연결이 몰리면 실패해서 한 번에 4개까지만
 // 털 풀기: 앞 두 점으로 내다본 자리와의 차이만 들어 있다(pack.py 의 hair 와 짝)
@@ -114,7 +114,7 @@ function unhair(b,p,n,k,f,from){ const c=n*k*4, a=new Int32Array(n*k*4);
   for(let i=0,o=from*k*4;i<c;i++) f[o+i]=(i&3)===3?a[i]*520/32767:a[i]*16*2.2/32767; return p+2*c }
 const ensure=n=>jobs[n]??=(async()=>{ // 끼울 캡만 받고, 한 번 받은 것은 다시 쓴다
   const [j,g]=await Promise.all([turn(()=>grab(`assets/${n}.json`)).then(b=>JSON.parse(new TextDecoder().decode(b))),turn(()=>grab(`assets/${n}.glb`)).then(b=>gl.parseAsync(b,''))]), H=j.strands.length?await Promise.all((mobile?['hair']:['hair','more']).map(e=>turn(()=>grab(`assets/${n}.${e}`)).then(b=>new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate'))).arrayBuffer()).then(b=>new Uint8Array(b)))):[]; man[n]=j;
-  const at=[0,0]; for(const s of j.strands){ const lo=Math.ceil(s.n*7/10), have=mobile?lo:s.n, h=Math.ceil(have*s.k/2048), f=new Float32Array(2048*h*4);
+  const at=[0,0]; for(const s of j.strands){ const lo=Math.ceil(s.n/2), have=mobile?lo:s.n, h=Math.ceil(have*s.k/2048), f=new Float32Array(2048*h*4);
     H.forEach((b,i)=>{at[i]=unhair(b,at[i],i?s.n-lo:lo,s.k,f,i?lo:0)}); s.have=have;
     s.tex=new T.DataTexture(f,2048,h,T.RGBAFormat,T.FloatType);s.tex.needsUpdate=true}
   src[n]=g.scene;
@@ -130,6 +130,7 @@ function build(n){
   src[n].traverse(o=>{ if(!o.isMesh) return; const nm=(o.name.includes('__')?o.name:o.parent.name).replace(/\.\d+$/,''), mt=nm.split('__')[1], me=new T.Mesh(o.geometry,GEM[mt]?gemFx(o.geometry,GEM[mt]):mt==='caus'?caustic(n):MAT[mt]||o.material);
     if(mt==='resin') castShade(me.geometry);
     me.castShadow=!['jelly','air','resin','glit','dome','airg','bubble','caus','glow','pane','cello'].includes(mt)&&!(n==='palace'&&mt[0]==='g'&&mt[1]==='l'); me.receiveShadow=!['jelly','air','dome','airg','bubble'].includes(mt); put(me,nm)});
+  if(mobile&&n!=='body'){const L=[]; G.traverse(o=>o.isMesh&&L.push(o)); if(!L.some(o=>o.material.transmission>0)) for(const o of L) o.onBeforeRender=r=>o.geometry.setDrawRange(0,r.getRenderTarget()&&pol>SKIP?0:Infinity)} // 위에서 볼 때 캡은 투명한 몸체에 가려지지 않는다
   for(const s of man[n].strands) put(hairMesh(s),s.name);
   return Object.assign(G,{top,parts,cap:n});
 }
@@ -154,7 +155,7 @@ const upSnd=p=>play(pick(S.sw+'_up_',2),.25+.5*S.bounce,p,.78+.5*S.bounce,Math.m
 const pick=(a,n)=>a+(1+Math.random()*n|0);
 
 // ---------- 누르기 ----------
-function press(k,at=performance.now()){ AC.state!=='running'&&AC.resume(); k.down++; if(k.down>1) return; k.t0=at; k.on=false; k.wait=S.press*130; if(k.wait<10) fire(k); if(open==='caps'){sel=k.i;mark()} else hide(); dirty() }
+function press(k,at=performance.now()){ AC.state!=='running'&&AC.resume(); k.down++; if(k.down>1) return; k.t0=at; k.on=false; k.wait=S.press*130; if(k.wait<10) fire(k); if(open==='caps'){sel=k.i;mark()} dirty() }
 function fire(k){ k.on=true; k.wag=performance.now(); if(k.goal-k.th<15) k.goal+=2*Math.PI; k.w+=4; const p=k.x>0?.35:-.35; downSnd(k.cap,p); try{navigator.vibrate?.(8)}catch{} if(k.demo) return; S.n++; $('#n').textContent=S.n.toLocaleString(); if(S.n%100===0) celebrate(); tops?.sound(k,p); luck?.hit(k) }
 function release(k,at=performance.now()){ if(!k.down) return; k.down--; if(k.down) return; if(!k.on&&at-k.t0>=k.wait) fire(k); const p=k.x>0?.35:-.35; if(k.on){upSnd(p); save()} else play('thump',.25,p,1.3); k.on=false; dirty(2500) }
 // ---------- 100번마다 ----------
@@ -178,10 +179,10 @@ el.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId); if(!p||p.k) 
 const up=e=>{const p=ptr.get(e.pointerId); if(p?.k) release(p.k,e.timeStamp); if(p?.t) tops.up(); ptr.delete(e.pointerId)}; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
 addEventListener('keydown',e=>{const i=KEYS.indexOf(e.code); if(i>=0&&!luck?.on&&!$('#shot').open&&!e.repeat&&!e.metaKey&&!e.ctrlKey){ptr.set(e.code,1); press(keys[i])}}); addEventListener('keyup',e=>{const i=KEYS.indexOf(e.code); if(i>=0&&ptr.delete(e.code)) release(keys[i])});
 addEventListener('blur',()=>{ptr.clear(); keys.forEach(k=>{k.down=k.down?1:0; release(k)})});
-for(const n of ['touchstart','touchmove','gesturestart','contextmenu','dblclick']) el.addEventListener(n,e=>e.preventDefault(),{passive:false});
+for(const n of ['touchstart','touchmove','gesturestart','contextmenu','dblclick']) el.addEventListener(n,e=>e.preventDefault(),{passive:false}); document.addEventListener('gesturestart',e=>e.preventDefault()); // 두 손가락 확대 막기
 
 // ---------- 메뉴 ----------
-let open=null, hideT; const hide=()=>{ if(open) return; document.body.classList.add('play'); clearTimeout(hideT); hideT=setTimeout(()=>document.body.classList.remove('play'),1800)};
+let open=null;
 const mark=()=>{ring.visible=open==='caps'; ring.position.x=keys[sel].x; ring.position.y=keys[sel].y; document.querySelectorAll('#caps .g button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.c===keys[sel].cap)); dirty()};
 document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{open=open===b.dataset.p?null:b.dataset.p; for(const x of document.querySelectorAll('nav button')){x.setAttribute('aria-expanded',x.dataset.p===open);$('#'+x.dataset.p).hidden=x.dataset.p!==open} document.body.classList.toggle('open',!!open); document.body.classList.toggle('deco',open==='tops'); tops?.shown(open==='tops'); mark(); layout()});
 let tab=Math.max(0,SETS.findIndex(s=>s.caps[S.caps[0]]));
@@ -226,7 +227,7 @@ function tick(now){ requestAnimationFrame(tick); const raw=now-last, dt=Math.min
   if(fest?.on){fest.step(dt); if(!fest.on) wide(6)}
   if(tops?.step(now,dt)) dirty(60);
   aim(dt); if(luck?.step(dt)) dirty(80); R.shadowMap.needsUpdate=true; R.render(scene,cam);
-  if(raw<200&&++frames>20){slow=slow*.95+raw*.05; if(frames>70&&slow>24&&hairQ>.25){hairQ*=.7;if(dpr>1.5){dpr=1.5;R.setPixelRatio(dpr);layout()}hairs.forEach(setQ);frames=21;slow=16}}
+  if(raw<200&&++frames>20){slow=slow*.95+Math.min(raw,45)*.05; /* 한 번 멈칫한 것으로는 화질을 낮추지 않는다 */ if(location.hash==='#fps'&&frames%20===0) $('h1').textContent=`초당 ${Math.round(1000/slow)}장 (${dpr})`; if(frames>(mobile?50:70)&&slow>(mobile?20:24)&&hairQ>.25){hairQ*=.7;const d=dpr>1.5?1.5:mobile?1.25:dpr; if(d<dpr){dpr=d;R.setPixelRatio(d);layout()}hairs.forEach(setQ);frames=21;slow=16}}
 }
 layout(); aim(1); vh=58; $('#load').classList.add('off'); try{sessionStorage.removeItem('lm')}catch{} requestAnimationFrame(tick); dirty(1500);
 if(mobile) R.transmissionResolutionScale=.6;
@@ -236,7 +237,7 @@ luck=new Luck({warm:o=>R.compileAsync(o,cam,scene),scene,cam,S,save,play,dirty,k
 let pic=null, snapping=false; const shot=$('#shot');
 function photo(w=1080,h=1350){ // 화면과 같은 장면을 사진 크기로 한 장 그리고 바로 되돌린다
   const was={vh,zo,ho,hairQ,r:ring.visible,t:R.transmissionResolutionScale}, c=document.createElement('canvas'), x=c.getContext('2d'); c.width=w; c.height=h;
-  try{ R.setPixelRatio(1); R.setSize(w,h,false); R.transmissionResolutionScale=1; cam.aspect=w/h; vh=40; zo=0; ho=S.charm&&!luck.on?1:0; ring.visible=false; hairQ=mobile?.7:1; hairs.forEach(setQ); aim(0,w,h); if(luck.on) luck.pose(); R.shadowMap.needsUpdate=true; R.render(scene,cam); x.drawImage(R.domElement,0,0) }
+  try{ R.setPixelRatio(1); R.setSize(w,h,false); R.transmissionResolutionScale=1; cam.aspect=w/h; vh=40; zo=0; ho=S.charm&&!luck.on?1:0; ring.visible=false; hairQ=Q0; hairs.forEach(setQ); aim(0,w,h); if(luck.on) luck.pose(); R.shadowMap.needsUpdate=true; R.render(scene,cam); x.drawImage(R.domElement,0,0) }
   finally{ ({vh,zo,ho,hairQ}=was); ring.visible=was.r; R.transmissionResolutionScale=was.t; hairs.forEach(setQ); R.setPixelRatio(dpr); layout(); aim(0); R.shadowMap.needsUpdate=true; R.render(scene,cam) }
   const g=x.createRadialGradient(w*.45,h*.42,h*.38,w*.45,h*.42,h*.8); g.addColorStop(0,'rgba(20,24,60,0)'); g.addColorStop(1,'rgba(20,24,60,.22)'); x.fillStyle=g; x.fillRect(0,0,w,h);
   x.fillStyle='#fff'; x.font='800 50px SUITE,"Apple SD Gothic Neo",sans-serif'; x.fillText('럭키메에',54,92); return c }
