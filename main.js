@@ -176,7 +176,7 @@ el.addEventListener('pointerdown',e=>{ e.preventDefault(); if(luck?.on) return; 
   const h=ray.intersectObjects(keys.map(k=>k.hit))[0]; if(h){const k=keys[h.object.userData.i]; ptr.set(e.pointerId,{k}); press(k,e.timeStamp)} else ptr.set(e.pointerId,{x:e.clientX,y:e.clientY}) });
 el.addEventListener('pointermove',e=>{const p=ptr.get(e.pointerId); if(!p||p.k) return; if(p.t){ray.setFromCamera(new T.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2),cam); tops.move(keys[sel],ray.ray); return} vaz=-(e.clientX-p.x)*.32; vpol=(e.clientY-p.y)*.22; az+=vaz; pol=clamp(pol+vpol,16,86); p.x=e.clientX; p.y=e.clientY; dirty()});
 const up=e=>{const p=ptr.get(e.pointerId); if(p?.k) release(p.k,e.timeStamp); if(p?.t) tops.up(); ptr.delete(e.pointerId)}; el.addEventListener('pointerup',up); el.addEventListener('pointercancel',up);
-addEventListener('keydown',e=>{const i=KEYS.indexOf(e.code); if(i>=0&&!luck?.on&&!e.repeat&&!e.metaKey&&!e.ctrlKey){ptr.set(e.code,1); press(keys[i])}}); addEventListener('keyup',e=>{const i=KEYS.indexOf(e.code); if(i>=0&&ptr.delete(e.code)) release(keys[i])});
+addEventListener('keydown',e=>{const i=KEYS.indexOf(e.code); if(i>=0&&!luck?.on&&!$('#shot').open&&!e.repeat&&!e.metaKey&&!e.ctrlKey){ptr.set(e.code,1); press(keys[i])}}); addEventListener('keyup',e=>{const i=KEYS.indexOf(e.code); if(i>=0&&ptr.delete(e.code)) release(keys[i])});
 addEventListener('blur',()=>{ptr.clear(); keys.forEach(k=>{k.down=k.down?1:0; release(k)})});
 for(const n of ['touchstart','touchmove','gesturestart','contextmenu','dblclick']) el.addEventListener(n,e=>e.preventDefault(),{passive:false});
 
@@ -203,10 +203,10 @@ $('#reset').onclick=e=>{const b=e.currentTarget; b.classList.remove('spin'); voi
 $('#n').textContent=S.n.toLocaleString();
 
 const foc=new T.Vector3(0,0,.85); let vh=0, zo=0, ho=0; function layout(){R.setSize(innerWidth,innerHeight,false); cam.aspect=innerWidth/innerHeight; dirty()} addEventListener('resize',layout);
-function aim(dt){ const hw=open==='tops'&&tops?.whole?1:0; ho+=(hw-ho)*Math.min(1,dt*7); if(Math.abs(hw-ho)>.002) dirty(100); // 참을 고를 때는 고리 아래까지
+function aim(dt,W=innerWidth,V=innerHeight){ const hw=open==='tops'&&tops?.whole?1:0; ho+=(hw-ho)*Math.min(1,dt*7); if(Math.abs(hw-ho)>.002) dirty(100); // 참을 고를 때는 고리 아래까지
   const ui=open||luck?.on?$('#ui').offsetHeight:58; vh+=(ui-vh)*Math.min(1,dt*9); if(Math.abs(ui-vh)>.5) dirty(100);
-  const H=innerHeight-vh-40, th=Math.tan(cam.fov*Math.PI/360), a=az*Math.PI/180, p=pol*Math.PI/180, need=Math.max(lerp(9.1+ho*1.6,3.5,zo)/2/th*(innerHeight/H),lerp(8.2,3.1,zo)/2/th/cam.aspect), t=new T.Vector3(0,-.45-ho*.75,.25), t0=new T.Vector3(0,-.45,.25), z1=open==='tops'&&!tops?.whole?1:0; zo+=(z1-zo)*Math.min(1,dt*7); if(Math.abs(z1-zo)>.002) dirty(100); foc.lerp(new T.Vector3(keys[sel].x,keys[sel].y-.05,.85),Math.min(1,dt*9)); t.lerp(foc,zo);
-  cam.position.set(t.x+need*Math.sin(a)*Math.cos(p),t.y-need*Math.cos(a)*Math.cos(p),t.z+need*Math.sin(p)); cam.lookAt(t); cam.setViewOffset(innerWidth,innerHeight,0,(vh-40)/2,innerWidth,innerHeight);
+  const H=V-vh-40, th=Math.tan(cam.fov*Math.PI/360), a=az*Math.PI/180, p=pol*Math.PI/180, need=Math.max(lerp(9.1+ho*1.6,3.5,zo)/2/th*(V/H),lerp(8.2,3.1,zo)/2/th/cam.aspect), t=new T.Vector3(0,-.45-ho*.75,.25), t0=new T.Vector3(0,-.45,.25), z1=open==='tops'&&!tops?.whole?1:0; zo+=(z1-zo)*Math.min(1,dt*7); if(Math.abs(z1-zo)>.002) dirty(100); foc.lerp(new T.Vector3(keys[sel].x,keys[sel].y-.05,.85),Math.min(1,dt*9)); t.lerp(foc,zo);
+  cam.position.set(t.x+need*Math.sin(a)*Math.cos(p),t.y-need*Math.cos(a)*Math.cos(p),t.z+need*Math.sin(p)); cam.lookAt(t); cam.setViewOffset(W,V,0,(vh-40)/2,W,V);
   const l=new T.Vector3(-4.6,-8,17).applyAxisAngle(new T.Vector3(0,0,1),a); sun.position.copy(l).add(t0); {const a=l.x/l.z,b=l.y/l.z; for(const m of cast){m.matrix.set(1,0,-a,a*FZ, 0,1,-b,b*FZ, 0,0,0,FZ, 0,0,0,1); m.matrixWorldNeedsUpdate=true}} sun.target.position.copy(t0); scene.environmentRotation.z=a; AZ.value=a }
 
 // ---------- 매 프레임 ----------
@@ -231,5 +231,20 @@ function tick(now){ requestAnimationFrame(tick); const raw=now-last, dt=Math.min
 layout(); aim(1); vh=58; $('#load').classList.add('off'); try{sessionStorage.removeItem('lm')}catch{} requestAnimationFrame(tick); dirty(1500);
 if(mobile) R.transmissionResolutionScale=.6;
 tops=new Toppings({scene,man,keys,S,MAT,save,play,dirty,tipEl:$('#tip2'),body:body,parse:async()=>(await gl.parseAsync(await grab('assets/tops.glb'),'')).scene}); tops.ui($('#tops'),()=>sel);
-luck=new Luck({warm:o=>R.compileAsync(o,cam,scene),scene,cam,S,save,play,dirty,keys,wear,gold:MAT.gold,tops,busy:()=>fest?.on,bar:()=>vh,shut:()=>document.querySelector('nav [aria-expanded=true]')?.click()});
+luck=new Luck({warm:o=>R.compileAsync(o,cam,scene),scene,cam,S,save,play,dirty,keys,wear,gold:MAT.gold,tops,busy:()=>fest?.on,bar:()=>vh,snap:()=>snap(),shut:()=>document.querySelector('nav [aria-expanded=true]')?.click()});
+// ---------- 이미지 저장: 지금 꾸민 모습(운세가 펴져 있으면 운세)을 인스타 4:5 사진으로 ----------
+let pic=null, snapping=false; const shot=$('#shot');
+function photo(w=1080,h=1350){ // 화면과 같은 장면을 사진 크기로 한 장 그리고 바로 되돌린다
+  const was={vh,zo,ho,hairQ,r:ring.visible,t:R.transmissionResolutionScale}, c=document.createElement('canvas'), x=c.getContext('2d'); c.width=w; c.height=h;
+  try{ R.setPixelRatio(1); R.setSize(w,h,false); R.transmissionResolutionScale=1; cam.aspect=w/h; vh=40; zo=0; ho=S.charm&&!luck.on?1:0; ring.visible=false; hairQ=mobile?.7:1; hairs.forEach(setQ); aim(0,w,h); if(luck.on) luck.pose(); R.shadowMap.needsUpdate=true; R.render(scene,cam); x.drawImage(R.domElement,0,0) }
+  finally{ ({vh,zo,ho,hairQ}=was); ring.visible=was.r; R.transmissionResolutionScale=was.t; hairs.forEach(setQ); R.setPixelRatio(dpr); layout(); aim(0); R.shadowMap.needsUpdate=true; R.render(scene,cam) }
+  const g=x.createRadialGradient(w*.45,h*.42,h*.38,w*.45,h*.42,h*.8); g.addColorStop(0,'rgba(20,24,60,0)'); g.addColorStop(1,'rgba(20,24,60,.22)'); x.fillStyle=g; x.fillRect(0,0,w,h);
+  x.fillStyle='#fff'; x.font='800 50px SUITE,"Apple SD Gothic Neo",sans-serif'; x.fillText('럭키메에',54,92); return c }
+async function snap(){ if(snapping||shot.open) return; snapping=true; try{ while(luck.on&&luck.t<2.4) await nap(50); // 종이가 다 펴진 뒤에 찍는다
+  const name=luck.on?'luckymeh-fortune.jpg':'luckymeh.jpg', b=await new Promise((r,j)=>photo().toBlob(b=>b?r(b):j(Error('사진을 만들지 못했습니다')),'image/jpeg',.94)); pic=new File([b],name,{type:b.type});
+  const i=shot.querySelector('img'); URL.revokeObjectURL(i.src); i.src=URL.createObjectURL(pic); await i.decode(); shot.querySelector('p').textContent=mobile?'사진을 길게 눌러도 저장돼요':''; shot.showModal(); shot.focus(); play('snap',.7) } finally{snapping=false} }
+$('#save').onclick=()=>snap();
+shot.onclick=async e=>{ const a=e.target.closest('button')?.dataset.a; if(a==='close') shot.close(); if(a!=='down') return;
+  if(mobile&&navigator.canShare?.({files:[pic]})) try{ return await navigator.share({files:[pic]}) }catch(e){ if(e.name==='AbortError') return } // 휴대폰은 공유 창에서 사진첩에 넣는다
+  Object.assign(document.createElement('a'),{href:shot.querySelector('img').src,download:pic.name}).click() };
 window.__lm={luck:()=>luck,tops:()=>tops,sel:i=>{sel=i;dirty()},wear,ensure,SETS,party:()=>celebrate(),fest:()=>fest,buf,limit,S,keys,hairs,R,cam,scene,set:(a,p)=>{az=a;pol=p;vaz=vpol=0;dirty()},stat:()=>({slow,hairQ,frames,tri:R.info.render.triangles,calls:R.info.render.calls})};
